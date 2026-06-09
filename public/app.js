@@ -415,4 +415,4 @@ window.addEventListener('DOMContentLoaded', async () => {
     loadWeather();
     loadAir();
   }
-}
+});
