@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#062d52" />
+  <meta name="description" content="비 예보와 하천 수위를 한눈에 — 수도권 물 안전 알리미" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <title>수호 (水護)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- 헤더 -->
+    <header class="header">
+      <div class="header__logo">
+        <span class="header__icon">💧</span>
+        <div>
+          <h1 class="header__title">수호<span class="header__hanja">水護</span></h1>
+          <p class="header__sub">수도권 물 안전 알리미</p>
+        </div>
+      </div>
+      <button id="installBtn" class="btn-install" hidden>앱 설치</button>
+    </header>
+
+    <!-- 자치구 선택 -->
+    <section class="controls">
+      <label for="districtSelect" class="controls__label">지역 선택</label>
+      <select id="districtSelect" class="controls__select">
+        <option value="">지역을 선택하세요</option>
+      </select>
+    </section>
+
+    <!-- 탭 네비게이션 -->
+    <nav class="tabs">
+      <button class="tab tab--active" data-tab="status">🌊 하천</button>
+      <button class="tab" data-tab="weather">🌧️ 날씨</button>
+      <button class="tab" data-tab="air">😷 대기</button>
+      <button class="tab" data-tab="map">🗺️ 지도</button>
+    </nav>
+
+    <!-- 탭 1: 하천 현황 -->
+    <div id="tab-status" class="tab-content tab-content--active">
+      <div id="statusHero" class="status-hero">
+        <span id="statusIcon" class="status-hero__icon">🌊</span>
+        <div id="statusText" class="status-hero__status">—</div>
+        <div id="riverName" class="status-hero__river">관측소: —</div>
+      </div>
+
+      <section class="metrics">
+        <div class="metric">
+          <div class="metric__label">강수량</div>
+          <div class="metric__value" id="cardRainfall">—</div>
+          <div class="metric__unit">mm/h</div>
+        </div>
+        <div class="metric">
+          <div class="metric__label">현재 수위</div>
+          <div class="metric__value" id="cardWaterLevel">—</div>
+          <div class="metric__unit">m</div>
+        </div>
+        <div class="metric">
+          <div class="metric__label">주의 수위</div>
+          <div class="metric__value" id="cardCautionLevel">—</div>
+          <div class="metric__unit">m</div>
+        </div>
+        <div class="metric">
+          <div class="metric__label">위험 수위</div>
+          <div class="metric__value" id="cardDangerLevel">—</div>
+          <div class="metric__unit">m</div>
+        </div>
+      </section>
+
+      <section class="guide" id="guideSection">
+        <div class="guide__title">행동 요령</div>
+        <ul class="guide__list" id="guideList"></ul>
+      </section>
+
+      <footer class="update-time">
+        <span id="updatedAt">—</span>
+        <span id="fallbackBadge" class="badge badge--fallback" hidden>⚠️ 임시 데이터</span>
+      </footer>
+    </div>
+
+    <!-- 탭 2: 날씨 예보 -->
+    <div id="tab-weather" class="tab-content">
+      <div class="weather-hero">
+        <div id="weatherIcon" class="weather-hero__icon">☀️</div>
+        <div>
+          <div id="weatherTemp" class="weather-hero__temp">—°</div>
+          <div id="weatherDesc" class="weather-hero__desc">불러오는 중...</div>
+          <div id="weatherPop"  class="weather-hero__pop">강수확률 —%</div>
+        </div>
+      </div>
+
+      <div class="notify-box">
+        <div class="notify-box__title">🔔 비 알림 설정</div>
+        <div class="notify-box__desc">비가 오거나 예보될 때 알림을 받아요</div>
+        <button id="notifyBtn" class="btn-notify">알림 허용하기</button>
+        <div id="notifyStatus" class="notify-status"></div>
+      </div>
+
+      <section class="forecast">
+        <div class="forecast__title">7일 예보</div>
+       <div id="forecastList" class="forecast__list"></div>
+          <div class="forecast__loading">불러오는 중...</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 탭 3: 대기질 -->
+    <div id="tab-air" class="tab-content">
+      <div class="air-hero" id="airHero">
+        <div class="air-hero__loading">대기질 정보를 불러오는 중...</div>
+      </div>
+      <section class="air-metrics" id="airCards"></section>
+      <div class="air-advice" id="airAdvice"></div>
+    </div>
+
+    <!-- 탭 4: 지도 -->
+    <div id="tab-map" class="tab-content">
+      <div class="map-controls">
+        <button class="map-btn map-btn--active" id="btnFlood">🔴 침수 위험</button>
+        <button class="map-btn" id="btnShelter">🏠 대피소</button>
+      </div>
+      <div class="map-legend" id="mapLegend">
+        <span>🔴 높은 위험</span>
+        <span>🟡 중간 위험</span>
+        <span>🟢 낮은 위험</span>
+      </div>
+      <div id="floodMap" class="flood-map"></div>
+      <div id="zoneInfo" class="zone-info" hidden>
+        <h3 id="zoneName"></h3>
+        <p id="zoneReason"></p>
+      </div>
+    </div>
+
+    <div id="visualAlert" class="visual-alert" aria-hidden="true"></div>
+    <div id="errorBox" class="error-box" hidden role="alert"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
